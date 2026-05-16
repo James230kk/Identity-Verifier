@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Lie Detector API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: sessions
+    description: Lie detector game sessions
+  - name: questions
+    description: Question management
 paths:
   /healthz:
     get:
@@ -24,6 +27,98 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /sessions:
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Start a new lie detector session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInput"
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{id}/scan:
+    post:
+      operationId: submitScan
+      tags: [sessions]
+      summary: Submit a biometric scan result
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanInput"
+      responses:
+        "200":
+          description: Scan result with verdict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanResult"
+
+  /sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get session details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /questions:
+    get:
+      operationId: listQuestions
+      tags: [questions]
+      summary: List all available questions in both languages
+      responses:
+        "200":
+          description: Questions list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Question"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [sessions]
+      summary: Get overall game statistics
+      responses:
+        "200":
+          description: Game stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +129,88 @@ components:
       required:
         - status
 
+    Session:
+      type: object
+      required: [id, playerName, language, scans, createdAt]
+      properties:
+        id:
+          type: integer
+        playerName:
+          type: string
+        language:
+          type: string
+          enum: [ar, en]
+        scans:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanResult"
+        createdAt:
+          type: string
+
+    SessionInput:
+      type: object
+      required: [playerName, language]
+      properties:
+        playerName:
+          type: string
+          minLength: 1
+        language:
+          type: string
+          enum: [ar, en]
+
+    ScanInput:
+      type: object
+      required: [scanType, questionId]
+      properties:
+        scanType:
+          type: string
+          enum: [fingerprint, eye, mouth]
+        questionId:
+          type: integer
+
+    ScanResult:
+      type: object
+      required: [id, scanType, verdict, confidencePercent, questionId, questionText, createdAt]
+      properties:
+        id:
+          type: integer
+        scanType:
+          type: string
+          enum: [fingerprint, eye, mouth]
+        verdict:
+          type: string
+          enum: [truth, lie]
+        confidencePercent:
+          type: integer
+        questionId:
+          type: integer
+        questionText:
+          type: string
+        createdAt:
+          type: string
+
+    Question:
+      type: object
+      required: [id, textAr, textEn]
+      properties:
+        id:
+          type: integer
+        textAr:
+          type: string
+        textEn:
+          type: string
+
+    GameStats:
+      type: object
+      required: [totalSessions, totalScans, truthCount, lieCount, topScanType]
+      properties:
+        totalSessions:
+          type: integer
+        totalScans:
+          type: integer
+        truthCount:
+          type: integer
+        lieCount:
+          type: integer
+        topScanType:
+          type: string
