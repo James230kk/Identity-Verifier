@@ -1,5 +1,5 @@
 import { useParams, useLocation } from "wouter";
-import { useGetSession } from "@workspace/api-client-react";
+import { useGetSession, getGetSessionQueryKey } from "@workspace/api-client-react";
 import { motion } from "framer-motion";
 import { ArrowLeft, CheckCircle2, XCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ export default function Result() {
   const [, setLocation] = useLocation();
   const sessionId = parseInt(id || "0", 10);
   
-  const { data: session, isLoading } = useGetSession(sessionId, { query: { enabled: !!sessionId } });
+  const { data: session, isLoading } = useGetSession(sessionId, { query: { enabled: !!sessionId, queryKey: getGetSessionQueryKey(sessionId) } });
 
   if (isLoading) {
     return <div className="min-h-screen flex items-center justify-center"><div className="text-primary animate-pulse font-mono tracking-widest">LOADING DOSSIER...</div></div>;
